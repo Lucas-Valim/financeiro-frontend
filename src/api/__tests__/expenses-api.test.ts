@@ -105,6 +105,24 @@ describe('ExpensesApiService', () => {
       expect(callParams.get('dueDateEnd')).toBe('2024-12-31T23:59:59.999Z');
     });
 
+    it('should send includePastOverdue as "true" in the query', async () => {
+      mockedApiClient.get.mockResolvedValue(mockResponse);
+
+      await service.fetchExpenses({ includePastOverdue: true }, { page: 1, limit: 10 });
+
+      const callParams = mockedApiClient.get.mock.calls[0][1]!.params as URLSearchParams;
+      expect(callParams.get('includePastOverdue')).toBe('true');
+    });
+
+    it('should leave includePastOverdue out of the query when the filter omits it', async () => {
+      mockedApiClient.get.mockResolvedValue(mockResponse);
+
+      await service.fetchExpenses({}, { page: 1, limit: 10 });
+
+      const callParams = mockedApiClient.get.mock.calls[0][1]!.params as URLSearchParams;
+      expect(callParams.has('includePastOverdue')).toBe(false);
+    });
+
     it('should handle empty response array', async () => {
       const emptyResponse: ListExpensesOutput = {
         data: [],
@@ -237,6 +255,15 @@ describe('ExpensesApiService', () => {
       expect(callParams.get('categoryId')).toBe('cat-456');
       expect(callParams.get('dueDateStart')).toBe('2026-07-01T00:00:00.000Z');
       expect(callParams.get('dueDateEnd')).toBe('2026-07-31T00:00:00.000Z');
+    });
+
+    it('should forward includePastOverdue so the cards count earlier overdue expenses', async () => {
+      mockedApiClient.get.mockResolvedValue(mockSummary);
+
+      await service.fetchExpensesSummary({ includePastOverdue: true });
+
+      const callParams = mockedApiClient.get.mock.calls[0][1]!.params as URLSearchParams;
+      expect(callParams.get('includePastOverdue')).toBe('true');
     });
   });
 

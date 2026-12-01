@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useExpenses } from '@/hooks/use-expenses';
 import { useExpensesSummary } from '@/hooks/use-expenses-summary';
@@ -27,6 +27,14 @@ export function Despesa() {
 
   const navigate = useNavigate();
 
+  // A vencida não paga não some na virada do mês: a grid e os cards sempre
+  // pedem também as vencidas de meses anteriores. O flag fica fora de
+  // `filters` para não aparecer no modal nem acender o "Limpar Filtros".
+  const gridFilters = useMemo<ExpenseFilter>(
+    () => ({ ...filters, includePastOverdue: true }),
+    [filters]
+  );
+
   const {
     data: expenses,
     total,
@@ -35,9 +43,11 @@ export function Despesa() {
     hasMore,
     loadMore,
     reset,
-  } = useExpenses({ filters });
+  } = useExpenses({ filters: gridFilters });
 
-  const { summary, error: summaryError } = useExpensesSummary({ filters });
+  const { summary, error: summaryError } = useExpensesSummary({
+    filters: gridFilters,
+  });
 
   const isTakingLong = useSlowRequestNotice(isLoading);
   const isTimeout = error instanceof RequestTimeoutError;

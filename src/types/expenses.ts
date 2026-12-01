@@ -102,6 +102,13 @@ export interface ExpenseFilter {
   categoryId?: string;
   dueDateStart?: Date;
   dueDateEnd?: Date;
+  /**
+   * Traz também as despesas em aberto que venceram antes do início do período
+   * (e antes de hoje): a vencida não paga segue aparecendo nos meses seguintes
+   * até ser paga ou cancelada. Só a tela Despesa envia; calendário e relatório
+   * continuam presos ao período exato.
+   */
+  includePastOverdue?: boolean;
 }
 
 export interface ExpenseStatusSummaryItem {
