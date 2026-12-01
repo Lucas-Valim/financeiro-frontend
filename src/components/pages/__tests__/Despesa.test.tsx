@@ -197,7 +197,73 @@ describe('Despesa', () => {
           status: ExpenseStatus.OPEN,
           dueDateStart: startOfMonth(now),
           dueDateEnd: endOfMonth(now),
+          includePastOverdue: true,
         },
+      });
+    });
+
+    it('should ask the status cards for past overdue expenses too', () => {
+      mockUseExpenses.mockReturnValue({
+        data: [],
+        isLoading: false,
+        error: null,
+        hasMore: false,
+        loadMore: vi.fn(),
+        reset: vi.fn(),
+      });
+
+      render(<Despesa />, { wrapper });
+
+      expect(mockUseExpensesSummary).toHaveBeenCalledWith({
+        filters: expect.objectContaining({ includePastOverdue: true }),
+      });
+    });
+
+    it('should hand the hooks the same filters object across re-renders', () => {
+      // useExpenses refaz o debounce a cada filtro novo (efeito em [filters]):
+      // um objeto recriado a cada render deixaria a tela re-renderizando sem parar.
+      mockUseExpenses.mockReturnValue({
+        data: [],
+        isLoading: false,
+        error: null,
+        hasMore: false,
+        loadMore: vi.fn(),
+        reset: vi.fn(),
+      });
+
+      const { rerender } = render(<Despesa />, { wrapper });
+      rerender(<Despesa />);
+
+      const expensesCalls = mockUseExpenses.mock.calls;
+      const summaryCalls = mockUseExpensesSummary.mock.calls;
+      expect(expensesCalls).toHaveLength(2);
+      expect(expensesCalls[1][0].filters).toBe(expensesCalls[0][0].filters);
+      expect(summaryCalls[1][0].filters).toBe(summaryCalls[0][0].filters);
+    });
+
+    it('should keep carrying past overdue expenses after the "Atrasadas" card is clicked', async () => {
+      mockUseExpenses.mockReturnValue({
+        data: [],
+        isLoading: false,
+        error: null,
+        hasMore: false,
+        loadMore: vi.fn(),
+        reset: vi.fn(),
+      });
+
+      render(<Despesa />, { wrapper });
+
+      fireEvent.click(screen.getByTestId('status-card-overdue'));
+
+      await waitFor(() => {
+        const { calls } = mockUseExpenses.mock;
+        const lastCall = calls[calls.length - 1][0];
+        expect(lastCall.filters).toEqual(
+          expect.objectContaining({
+            status: ExpenseStatus.OVERDUE,
+            includePastOverdue: true,
+          })
+        );
       });
     });
 

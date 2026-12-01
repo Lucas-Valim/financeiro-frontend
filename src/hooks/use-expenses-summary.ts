@@ -33,7 +33,9 @@ interface UseExpensesSummaryReturn {
  * Fetches expense totals (count + amount) grouped by status for the current
  * filters. The status filter is intentionally dropped so the four status
  * buckets always reflect the whole period, regardless of which status card is
- * selected in the grid.
+ * selected in the grid. With `includePastOverdue`, the OVERDUE bucket also
+ * counts the unpaid overdue expenses of earlier periods (the other three stay
+ * within the period).
  */
 export function useExpensesSummary({
   filters = {},
