@@ -47,6 +47,7 @@ const mockFavorecido: FavorecidoDTO = {
   state: 'SP',
   phone: '11999999999',
   email: 'joao@test.com',
+  pixKey: null,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 };
@@ -64,6 +65,7 @@ const mockCreatedFavorecido: FavorecidoDTO = {
   state: null,
   phone: null,
   email: null,
+  pixKey: null,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 };
@@ -131,6 +133,7 @@ describe('useFavorecidoForm', () => {
         state: null,
         phone: null,
         email: null,
+        pixKey: null,
       });
       expect(mockUpdate).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith('Favorecido criado com sucesso');
@@ -154,6 +157,49 @@ describe('useFavorecidoForm', () => {
       });
 
       expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('should send the Pix key typed in the form', async () => {
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID }),
+        { wrapper: Wrapper }
+      );
+
+      await act(async () => {
+        result.current.form.setValue('name', 'Padaria Pão Quente', { shouldDirty: true });
+        result.current.form.setValue('pixKey', 'pagamentos@padaria.com.br', { shouldDirty: true });
+      });
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ pixKey: 'pagamentos@padaria.com.br' })
+      );
+    });
+
+    it.each([
+      ['only spaces', '   ', null],
+      ['surrounding spaces', '  11988887777  ', '11988887777'],
+    ])('should trim the Pix key before sending it (%s)', async (_label, typed, sent) => {
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID }),
+        { wrapper: Wrapper }
+      );
+
+      await act(async () => {
+        result.current.form.setValue('name', 'Padaria Pão Quente', { shouldDirty: true });
+        result.current.form.setValue('pixKey', typed, { shouldDirty: true });
+      });
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ pixKey: sent }));
     });
 
     it('should invalidate queries after successful create', async () => {
@@ -221,9 +267,66 @@ describe('useFavorecidoForm', () => {
         state: mockFavorecido.state,
         phone: mockFavorecido.phone,
         email: mockFavorecido.email,
+        pixKey: null,
       });
       expect(mockCreate).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith('Favorecido atualizado com sucesso');
+    });
+  });
+
+  describe('edit mode with a Pix key', () => {
+    const favorecidoWithPixKey: FavorecidoDTO = {
+      ...mockFavorecido,
+      pixKey: 'pagamentos@padaria.com.br',
+    };
+
+    it('should populate the Pix key field', () => {
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID, favorecido: favorecidoWithPixKey }),
+        { wrapper: Wrapper }
+      );
+
+      expect(result.current.form.getValues('pixKey')).toBe('pagamentos@padaria.com.br');
+    });
+
+    it('should send null when the Pix key is erased', async () => {
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID, favorecido: favorecidoWithPixKey }),
+        { wrapper: Wrapper }
+      );
+
+      await act(async () => {
+        result.current.form.setValue('pixKey', '', { shouldDirty: true });
+      });
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ pixKey: null }));
+    });
+
+    it('should NOT call API when the Pix key exceeds 77 characters', async () => {
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID, favorecido: favorecidoWithPixKey }),
+        { wrapper: Wrapper }
+      );
+
+      await act(async () => {
+        result.current.form.setValue('pixKey', 'a'.repeat(78), { shouldDirty: true });
+      });
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(result.current.form.getFieldState('pixKey').error?.message).toBe(
+        'A chave Pix deve ter no máximo 77 caracteres'
+      );
     });
   });
 
@@ -404,6 +507,36 @@ describe('useFavorecidoForm', () => {
         expect(docError?.message).toBe('Documento inválido');
       });
       expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+
+  // The backend keeps "documento" and "já existe" out of the Pix key messages
+  // (see InvalidFavorecidoPixKeyError): they must reach the user as a toast,
+  // not as an error on the "Documento" or "Nome" field.
+  describe('error handling - Pix key (400)', () => {
+    it.each([
+      'A chave Pix não pode exceder 77 caracteres',
+      'pixKey: A chave Pix não pode exceder 77 caracteres',
+      'Chave Pix do favorecido inválida',
+    ])('should show "%s" as a toast, not on a field', async (message) => {
+      mockCreate.mockRejectedValue(new Error(message));
+      const { Wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => useFavorecidoForm({ organizationId: ORGANIZATION_ID }),
+        { wrapper: Wrapper }
+      );
+
+      await act(async () => {
+        result.current.form.setValue('name', 'Padaria Pão Quente', { shouldDirty: true });
+      });
+
+      await act(async () => {
+        await result.current.onSubmit();
+      });
+
+      expect(toast.error).toHaveBeenCalledWith(message);
+      expect(result.current.form.getFieldState('document').error).toBeUndefined();
+      expect(result.current.form.getFieldState('name').error).toBeUndefined();
     });
   });
 

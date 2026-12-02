@@ -17,6 +17,7 @@ describe('Favorecido Types', () => {
         state: 'SP',
         phone: '11999999999',
         email: 'joao@test.com',
+        pixKey: null,
         createdAt: '2024-01-01T00:00:00.000Z',
         updatedAt: '2024-01-01T00:00:00.000Z',
       };
@@ -51,6 +52,7 @@ describe('Favorecido Types', () => {
         state: null,
         phone: null,
         email: null,
+        pixKey: null,
         createdAt: '2024-01-01T00:00:00.000Z',
         updatedAt: '2024-01-01T00:00:00.000Z',
       };
@@ -74,6 +76,7 @@ describe('Favorecido Types', () => {
         state: null,
         phone: null,
         email: null,
+        pixKey: null,
         createdAt: '2024-01-01T00:00:00.000Z',
         updatedAt: '2024-01-01T00:00:00.000Z',
       };
@@ -115,6 +118,7 @@ describe('Favorecido Types', () => {
             state: null,
             phone: null,
             email: null,
+            pixKey: null,
             createdAt: '2024-01-01T00:00:00.000Z',
             updatedAt: '2024-01-01T00:00:00.000Z',
           },

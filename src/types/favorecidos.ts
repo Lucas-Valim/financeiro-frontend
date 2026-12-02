@@ -13,6 +13,7 @@ export interface FavorecidoDTO {
   state: string | null;
   phone: string | null;
   email: string | null;
+  pixKey: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -49,6 +50,7 @@ export interface CreateFavorecidoInput {
   state?: string | null;
   phone?: string | null;
   email?: string | null;
+  pixKey?: string | null;
 }
 
 export interface UpdateFavorecidoInput {
@@ -63,6 +65,7 @@ export interface UpdateFavorecidoInput {
   state?: string | null;
   phone?: string | null;
   email?: string | null;
+  pixKey?: string | null;
 }
 
 // FavorecidoFormData is derived from the Zod schema — see

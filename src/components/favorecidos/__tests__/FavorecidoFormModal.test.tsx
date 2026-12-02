@@ -67,6 +67,7 @@ function setupHookMock() {
             state: fav.state ?? '',
             phone: fav.phone ?? '',
             email: fav.email ?? '',
+            pixKey: fav.pixKey ?? '',
           }
         : defaultFavorecidoFormValues,
       mode: 'onChange',
@@ -95,6 +96,7 @@ function setupHookMock() {
               state: fav.state ?? '',
               phone: fav.phone ?? '',
               email: fav.email ?? '',
+              pixKey: fav.pixKey ?? '',
             }
           : defaultFavorecidoFormValues
       );
@@ -126,6 +128,7 @@ const mockFavorecido: FavorecidoDTO = {
   state: 'SP',
   phone: '11999999999',
   email: 'joao@teste.com',
+  pixKey: null,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 };
@@ -160,6 +163,10 @@ describe('FavorecidoFormModal', () => {
       expect(screen.getByPlaceholderText('UF')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('(00) 00000-0000')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('email@exemplo.com')).toBeInTheDocument();
+      expect(screen.getByLabelText('Chave Pix')).toHaveAttribute(
+        'placeholder',
+        'CPF, CNPJ, telefone, e-mail ou chave aleatória'
+      );
     });
 
     it('renders "Salvar" and "Cancelar" buttons', () => {
@@ -177,6 +184,18 @@ describe('FavorecidoFormModal', () => {
       expect(screen.getByText('Editar Favorecido')).toBeInTheDocument();
       expect(screen.getByDisplayValue(mockFavorecido.name)).toBeInTheDocument();
       expect(screen.getByDisplayValue(mockFavorecido.document!)).toBeInTheDocument();
+    });
+
+    it('pre-fills the Pix key of the favorecido', () => {
+      render(
+        <FavorecidoFormModal
+          isOpen={true}
+          onClose={vi.fn()}
+          favorecido={{ ...mockFavorecido, pixKey: 'pagamentos@padaria.com.br' }}
+        />
+      );
+
+      expect(screen.getByLabelText('Chave Pix')).toHaveValue('pagamentos@padaria.com.br');
     });
   });
 
@@ -217,6 +236,22 @@ describe('FavorecidoFormModal', () => {
       await waitFor(() => {
         expect(screen.getByText('O nome é obrigatório')).toBeInTheDocument();
       });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pix key validation', () => {
+    it('shows the length error and keeps the modal open when the Pix key exceeds 77 characters', async () => {
+      const onClose = vi.fn();
+      render(<FavorecidoFormModal isOpen={true} onClose={onClose} />);
+
+      await user.type(screen.getByPlaceholderText('Nome do favorecido'), 'Padaria Pão Quente');
+      await user.type(screen.getByLabelText('Chave Pix'), 'a'.repeat(78));
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+      expect(
+        await screen.findByText('A chave Pix deve ter no máximo 77 caracteres')
+      ).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     });
   });

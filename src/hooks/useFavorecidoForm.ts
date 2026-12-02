@@ -9,7 +9,7 @@ import {
 } from '../schemas/favorecido-form-schema';
 import type { FavorecidoFormData } from '../schemas/favorecido-form-schema';
 import { favorecidosApiService } from '../api/favorecidos-api';
-import type { FavorecidoDTO } from '../types/favorecidos';
+import type { CreateFavorecidoInput, FavorecidoDTO } from '../types/favorecidos';
 import { ORGANIZATION_ID } from '../constants/expenses';
 
 // The API answers errors with a message only, so its text decides which field
@@ -32,6 +32,28 @@ function resolveServerErrorField(errorMessage: string): FieldWithServerError | n
   }
 
   return null;
+}
+
+type FavorecidoPayload = Omit<CreateFavorecidoInput, 'organizationId'>;
+
+/**
+ * The same body serves create and update: empty fields go as `null` so the
+ * backend clears them. `form.getValues()` returns the raw input, so the Pix key
+ * is trimmed here too (a key of only spaces is no key).
+ */
+function toFavorecidoPayload(formData: FavorecidoFormData): FavorecidoPayload {
+  return {
+    name: formData.name,
+    document: formData.document || null,
+    zipCode: formData.zipCode || null,
+    street: formData.street || null,
+    number: formData.number || null,
+    city: formData.city || null,
+    state: formData.state || null,
+    phone: formData.phone || null,
+    email: formData.email || null,
+    pixKey: formData.pixKey.trim() || null,
+  };
 }
 
 interface UseFavorecidoFormParams {
@@ -68,6 +90,7 @@ export function useFavorecidoForm({
         state: favorecido.state ?? '',
         phone: favorecido.phone ?? '',
         email: favorecido.email ?? '',
+        pixKey: favorecido.pixKey ?? '',
       };
     }
     return defaultFavorecidoFormValues;
@@ -83,6 +106,30 @@ export function useFavorecidoForm({
   const { formState, reset } = form;
   const isDirty = formState.isDirty;
 
+  const isEditMode = Boolean(favorecido?.id);
+
+  const saveFavorecido = useCallback(
+    (payload: FavorecidoPayload): Promise<FavorecidoDTO> =>
+      favorecido?.id
+        ? favorecidosApiService.update({ id: favorecido.id, organizationId, ...payload })
+        : favorecidosApiService.create({ organizationId, ...payload }),
+    [favorecido?.id, organizationId]
+  );
+
+  const showSaveError = useCallback(
+    (error: unknown) => {
+      const errorMessage = error instanceof Error ? error.message : '';
+      const errorField = resolveServerErrorField(errorMessage);
+
+      if (errorField) {
+        form.setError(errorField, { message: errorMessage });
+        return;
+      }
+      toast.error(errorMessage || 'Ocorreu um erro ao salvar o favorecido');
+    },
+    [form]
+  );
+
   const onSubmit = useCallback(async () => {
     const isValid = await form.trigger();
     if (!isValid) {
@@ -93,55 +140,17 @@ export function useFavorecidoForm({
     setIsSubmitting(true);
 
     try {
-      if (favorecido?.id) {
-        const result = await favorecidosApiService.update({
-          id: favorecido.id,
-          organizationId,
-          name: formData.name,
-          document: formData.document || null,
-          zipCode: formData.zipCode || null,
-          street: formData.street || null,
-          number: formData.number || null,
-          city: formData.city || null,
-          state: formData.state || null,
-          phone: formData.phone || null,
-          email: formData.email || null,
-        });
-        toast.success('Favorecido atualizado com sucesso');
-        await queryClient.invalidateQueries({ queryKey: ['favorecidos', organizationId] });
-        reset(formData);
-        onSuccess?.(result);
-      } else {
-        const result = await favorecidosApiService.create({
-          organizationId,
-          name: formData.name,
-          document: formData.document || null,
-          zipCode: formData.zipCode || null,
-          street: formData.street || null,
-          number: formData.number || null,
-          city: formData.city || null,
-          state: formData.state || null,
-          phone: formData.phone || null,
-          email: formData.email || null,
-        });
-        toast.success('Favorecido criado com sucesso');
-        await queryClient.invalidateQueries({ queryKey: ['favorecidos', organizationId] });
-        reset(formData);
-        onSuccess?.(result);
-      }
+      const result = await saveFavorecido(toFavorecidoPayload(formData));
+      toast.success(isEditMode ? 'Favorecido atualizado com sucesso' : 'Favorecido criado com sucesso');
+      await queryClient.invalidateQueries({ queryKey: ['favorecidos', organizationId] });
+      reset(formData);
+      onSuccess?.(result);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '';
-      const errorField = resolveServerErrorField(errorMessage);
-
-      if (errorField) {
-        form.setError(errorField, { message: errorMessage });
-      } else {
-        toast.error(errorMessage || 'Ocorreu um erro ao salvar o favorecido');
-      }
+      showSaveError(error);
     } finally {
       setIsSubmitting(false);
     }
-  }, [form, favorecido?.id, organizationId, queryClient, reset, onSuccess]);
+  }, [form, isEditMode, saveFavorecido, showSaveError, organizationId, queryClient, reset, onSuccess]);
 
   const resetForm = useCallback(() => {
     reset(getInitialValues());

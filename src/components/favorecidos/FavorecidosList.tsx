@@ -4,6 +4,9 @@ import type { FavorecidoDTO } from '@/types/favorecidos';
 import { formatDocument } from '@/lib/format-document';
 import { FavorecidoActions } from './FavorecidoActions';
 
+/** Same placeholder `formatDocument` shows for a favorecido without document. */
+const EMPTY_CELL = '—';
+
 export interface FavorecidosListProps {
   favorecidos: FavorecidoDTO[];
   isLoading: boolean;
@@ -33,6 +36,17 @@ const FAVORECIDO_COLUMNS: Column<FavorecidoDTO>[] = [
     width: '220px',
     cardLabel: 'Documento:',
     cell: (favorecido) => formatDocument(favorecido.document),
+  },
+  {
+    id: 'pixKey',
+    header: 'Chave Pix',
+    width: '280px',
+    cardLabel: 'Chave Pix:',
+    // An e-mail or random key has no spaces to wrap at; without break-all a
+    // long one overflows the mobile card.
+    cell: (favorecido) => (
+      <span className="break-all">{favorecido.pixKey ?? EMPTY_CELL}</span>
+    ),
   },
 ];
 
