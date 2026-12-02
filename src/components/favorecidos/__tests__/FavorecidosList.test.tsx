@@ -18,6 +18,7 @@ function buildFavorecido(overrides: Partial<FavorecidoDTO> = {}): FavorecidoDTO 
     state: null,
     phone: null,
     email: null,
+    pixKey: null,
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
     ...overrides,
@@ -103,7 +104,13 @@ describe('FavorecidosList', () => {
       render(
         <FavorecidosList
           favorecidos={[
-            buildFavorecido({ id: 'a', name: 'Sem Documento', document: null, documentType: null }),
+            buildFavorecido({
+              id: 'a',
+              name: 'Sem Documento',
+              document: null,
+              documentType: null,
+              pixKey: 'pagamentos@padaria.com.br',
+            }),
           ]}
           isLoading={false}
           onEdit={vi.fn()}
@@ -111,7 +118,41 @@ describe('FavorecidosList', () => {
         />
       );
 
-      expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
+      // The Pix key is filled so the only dash in the row is the document one.
+      const table = screen.getByTestId('favorecidos-table');
+      expect(within(table).getByText('—')).toBeInTheDocument();
+    });
+
+    it('renders the Pix key column with the key of the favorecido', () => {
+      render(
+        <FavorecidosList
+          favorecidos={[
+            buildFavorecido({ id: 'a', name: 'Padaria', pixKey: 'pagamentos@padaria.com.br' }),
+          ]}
+          isLoading={false}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      const table = screen.getByTestId('favorecidos-table');
+      expect(within(table).getByText('Chave Pix')).toBeInTheDocument();
+      expect(within(table).getByText('pagamentos@padaria.com.br')).toBeInTheDocument();
+    });
+
+    it('renders a dash placeholder when the favorecido has no Pix key', () => {
+      render(
+        <FavorecidosList
+          favorecidos={[buildFavorecido({ id: 'a', name: 'Sem Pix', pixKey: null })]}
+          isLoading={false}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+        />
+      );
+
+      const table = screen.getByTestId('favorecidos-table');
+      expect(within(table).getByText('123.456.789-01')).toBeInTheDocument();
+      expect(within(table).getByText('—')).toBeInTheDocument();
     });
 
     it('does not render the empty state when there are favorecidos', () => {

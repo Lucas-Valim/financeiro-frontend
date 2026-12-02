@@ -116,6 +116,24 @@ export function FavorecidoFormModal({ isOpen, onClose, favorecido = null, onSucc
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="pixKey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Chave Pix</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="CPF, CNPJ, telefone, e-mail ou chave aleatória"
+                      disabled={isSubmitting}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <fieldset disabled={isSubmitting} className="space-y-4">
               <legend className="text-sm font-medium mb-2">Endereço</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

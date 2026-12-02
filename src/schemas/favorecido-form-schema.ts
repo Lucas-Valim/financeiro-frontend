@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PIX_KEY_MAX_LENGTH } from '@/constants/favorecidos';
 
 export const favorecidoFormSchema = z.object({
   name: z
@@ -43,6 +44,14 @@ export const favorecidoFormSchema = z.object({
   email: z
     .string()
     .default(''),
+
+  pixKey: z
+    .string()
+    .trim()
+    .max(PIX_KEY_MAX_LENGTH, {
+      error: `A chave Pix deve ter no máximo ${PIX_KEY_MAX_LENGTH} caracteres`,
+    })
+    .default(''),
 });
 
 export type FavorecidoFormData = z.infer<typeof favorecidoFormSchema>;
@@ -57,4 +66,5 @@ export const defaultFavorecidoFormValues: FavorecidoFormData = {
   state: '',
   phone: '',
   email: '',
+  pixKey: '',
 };

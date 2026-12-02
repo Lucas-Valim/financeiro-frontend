@@ -50,6 +50,7 @@ const FAVORECIDOS: FavorecidoDTO[] = [
     state: null,
     phone: null,
     email: null,
+    pixKey: null,
     createdAt: '',
     updatedAt: '',
   },

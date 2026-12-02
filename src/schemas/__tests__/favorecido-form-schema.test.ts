@@ -89,6 +89,7 @@ describe('favorecidoFormSchema', () => {
         expect(result.data.state).toBe('');
         expect(result.data.phone).toBe('');
         expect(result.data.email).toBe('');
+        expect(result.data.pixKey).toBe('');
       }
     });
   });
@@ -224,6 +225,38 @@ describe('favorecidoFormSchema', () => {
       expect(result.success).toBe(true);
     });
   });
+
+  describe('pixKey validation', () => {
+    it('should trim leading and trailing whitespace from the Pix key', () => {
+      const result = favorecidoFormSchema.parse({
+        name: 'Padaria Pão Quente',
+        pixKey: '  pagamentos@padaria.com.br  ',
+      });
+      expect(result.pixKey).toBe('pagamentos@padaria.com.br');
+    });
+
+    it('should pass with a Pix key at max length (77 characters)', () => {
+      const result = favorecidoFormSchema.safeParse({
+        name: 'Padaria Pão Quente',
+        pixKey: 'a'.repeat(77),
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('should fail when the Pix key exceeds 77 characters', () => {
+      const result = favorecidoFormSchema.safeParse({
+        name: 'Padaria Pão Quente',
+        pixKey: 'a'.repeat(78),
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const pixKeyIssue = result.error.issues.find((i) =>
+          i.path.includes('pixKey')
+        );
+        expect(pixKeyIssue?.message).toBe('A chave Pix deve ter no máximo 77 caracteres');
+      }
+    });
+  });
 });
 
 describe('defaultFavorecidoFormValues', () => {
@@ -237,6 +270,7 @@ describe('defaultFavorecidoFormValues', () => {
     expect(defaultFavorecidoFormValues.state).toBe('');
     expect(defaultFavorecidoFormValues.phone).toBe('');
     expect(defaultFavorecidoFormValues.email).toBe('');
+    expect(defaultFavorecidoFormValues.pixKey).toBe('');
   });
 
   it('should be assignable to FavorecidoFormData type', () => {
