@@ -133,6 +133,14 @@ export function isExpenseCancellable(status: ExpenseStatus): boolean {
   return status === ExpenseStatus.OPEN || status === ExpenseStatus.OVERDUE;
 }
 
+/**
+ * Só a despesa paga tem pagamento a desfazer (para o pagamento registrado por
+ * engano). Espelha `ExpenseStatus.allowsPaymentUndo` do backend.
+ */
+export function isPaymentUndoable(status: ExpenseStatus): boolean {
+  return status === ExpenseStatus.PAID;
+}
+
 /** Trechos das mensagens de domínio (em inglês) devolvidas pelo backend. */
 const CANNOT_CANCEL_BACKEND_PREFIX = 'Cannot cancel expense with status';
 const NOT_FOUND_BACKEND_SUFFIX = 'not found';
@@ -156,6 +164,25 @@ export function translateCancelExpenseError(message: string): string {
     return CANCEL_EXPENSE_ERROR_MESSAGES.NOT_FOUND;
   }
   return CANCEL_EXPENSE_ERROR_MESSAGES.DEFAULT;
+}
+
+const CANNOT_UNDO_PAYMENT_BACKEND_PREFIX = 'Cannot undo payment of expense with status';
+
+export const UNDO_PAYMENT_ERROR_MESSAGES = {
+  NOT_PAID: 'Esta despesa não está paga, não há pagamento para desfazer',
+  NOT_FOUND: 'Despesa não encontrada',
+  DEFAULT: 'Ocorreu um erro ao desfazer o pagamento',
+} as const;
+
+/** Traduz o erro do desfazer pagamento, no molde de `translateCancelExpenseError`. */
+export function translateUndoPaymentError(message: string): string {
+  if (message.startsWith(CANNOT_UNDO_PAYMENT_BACKEND_PREFIX)) {
+    return UNDO_PAYMENT_ERROR_MESSAGES.NOT_PAID;
+  }
+  if (message.endsWith(NOT_FOUND_BACKEND_SUFFIX)) {
+    return UNDO_PAYMENT_ERROR_MESSAGES.NOT_FOUND;
+  }
+  return UNDO_PAYMENT_ERROR_MESSAGES.DEFAULT;
 }
 
 /** Trechos das mensagens (em inglês) devolvidas pelo backend ao anexar a nota. */

@@ -11,6 +11,9 @@ import {
   isDefaultExpenseFilters,
   isExpenseEditable,
   isExpenseCancellable,
+  isPaymentUndoable,
+  UNDO_PAYMENT_ERROR_MESSAGES,
+  translateUndoPaymentError,
   isServiceInvoiceAttachable,
   ATTACH_SERVICE_INVOICE_ERROR_MESSAGES,
   translateAttachServiceInvoiceError,
@@ -207,6 +210,39 @@ describe('Constants', () => {
 
     it('should return false for CANCELLED status', () => {
       expect(isExpenseCancellable(ExpenseStatus.CANCELLED)).toBe(false);
+    });
+  });
+
+  describe('isPaymentUndoable', () => {
+    it('should return true only for PAID status', () => {
+      expect(isPaymentUndoable(ExpenseStatus.PAID)).toBe(true);
+    });
+
+    it.each([ExpenseStatus.OPEN, ExpenseStatus.OVERDUE, ExpenseStatus.CANCELLED])(
+      'should return false for %s status',
+      (status) => {
+        expect(isPaymentUndoable(status)).toBe(false);
+      }
+    );
+  });
+
+  describe('translateUndoPaymentError', () => {
+    it('should translate the status guard', () => {
+      expect(translateUndoPaymentError('Cannot undo payment of expense with status OPEN')).toBe(
+        UNDO_PAYMENT_ERROR_MESSAGES.NOT_PAID
+      );
+    });
+
+    it('should translate not found', () => {
+      expect(translateUndoPaymentError('Expense with id 1 not found')).toBe(
+        UNDO_PAYMENT_ERROR_MESSAGES.NOT_FOUND
+      );
+    });
+
+    it('should fall back to the generic message', () => {
+      expect(translateUndoPaymentError('Network Error')).toBe(
+        UNDO_PAYMENT_ERROR_MESSAGES.DEFAULT
+      );
     });
   });
 

@@ -44,6 +44,19 @@ vi.mock('@/components/expenses/ExpenseCancelDialog', () => ({
   }),
 }));
 
+vi.mock('@/components/expenses/ExpenseUndoPaymentDialog', () => ({
+  ExpenseUndoPaymentDialog: vi.fn(({ isOpen, onClose, expense }) => {
+    if (!isOpen || !expense) return null;
+    return (
+      <div data-testid="undo-payment-dialog" data-expense-id={expense.id}>
+        <button onClick={onClose} data-testid="close-undo-payment-dialog-button">
+          Fechar
+        </button>
+      </div>
+    );
+  }),
+}));
+
 const mockConfirmAmountMutate = vi.fn();
 
 vi.mock('@/hooks/useConfirmExpenseAmount', () => ({
@@ -367,6 +380,48 @@ describe('ExpenseActions', () => {
       await user.click(screen.getByRole('button'));
 
       expect(screen.queryByText('Cancelar')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Undo Payment Action', () => {
+    it('shows "Desfazer pagamento" for PAID status', async () => {
+      const user = userEvent.setup();
+      render(<ExpenseActions expense={{ ...mockExpense, status: ExpenseStatus.PAID }} />);
+
+      await user.click(screen.getByRole('button'));
+
+      expect(screen.getByRole('menuitem', { name: 'Desfazer pagamento' })).toBeInTheDocument();
+    });
+
+    it.each([ExpenseStatus.OPEN, ExpenseStatus.OVERDUE, ExpenseStatus.CANCELLED])(
+      'does NOT show "Desfazer pagamento" for %s status',
+      async (status) => {
+        const user = userEvent.setup();
+        render(<ExpenseActions expense={{ ...mockExpense, status }} />);
+
+        await user.click(screen.getByRole('button'));
+
+        expect(
+          screen.queryByRole('menuitem', { name: 'Desfazer pagamento' })
+        ).not.toBeInTheDocument();
+      }
+    );
+
+    it('opens the confirmation dialog for the expense and closes it on onClose', async () => {
+      const user = userEvent.setup();
+      const paidExpense = { ...mockExpense, status: ExpenseStatus.PAID };
+      render(<ExpenseActions expense={paidExpense} />);
+
+      await user.click(screen.getByRole('button'));
+      await user.click(screen.getByRole('menuitem', { name: 'Desfazer pagamento' }));
+
+      const dialog = screen.getByTestId('undo-payment-dialog');
+      expect(dialog).toHaveAttribute('data-expense-id', paidExpense.id);
+      expect(screen.queryByTestId('payment-modal')).not.toBeInTheDocument();
+
+      await user.click(screen.getByTestId('close-undo-payment-dialog-button'));
+
+      expect(screen.queryByTestId('undo-payment-dialog')).not.toBeInTheDocument();
     });
   });
 

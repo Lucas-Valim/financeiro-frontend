@@ -215,6 +215,18 @@ export class ExpensesApiService {
    * injetado pelo interceptor do api-client para o namespace `/expenses`, como
    * em `cancel`, por isso a query string não é montada manualmente.
    */
+  /**
+   * Desfaz um pagamento registrado por engano (backend:
+   * `POST /expenses/:id/undo-payment`): a despesa volta a ficar em aberto e o
+   * comprovante é apagado. O `organizationId` vem do interceptor do api-client,
+   * como em `confirmAmount`.
+   */
+  async undoPayment(id: string): Promise<ExpenseDTO> {
+    return apiClient.post(
+      `/expenses/${id}/undo-payment`
+    ) as unknown as Promise<ExpenseDTO>;
+  }
+
   async confirmAmount(id: string): Promise<ConfirmExpenseAmountOutput> {
     return apiClient.post(
       `/expenses/${id}/confirm-amount`
