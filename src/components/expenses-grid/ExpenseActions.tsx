@@ -9,12 +9,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { PaymentModal } from '@/components/payment/PaymentModal';
 import { ExpenseCancelDialog } from '@/components/expenses/ExpenseCancelDialog';
+import { ExpenseUndoPaymentDialog } from '@/components/expenses/ExpenseUndoPaymentDialog';
 import { AttachServiceInvoiceModal } from '@/components/expenses/AttachServiceInvoiceModal';
 import {
   ExpenseStatus,
   hasCalendarSyncFailure,
   isExpenseCancellable,
   isExpenseEditable,
+  isPaymentUndoable,
   isServiceInvoiceAttachable,
   requiresAmountConfirmation,
 } from '@/constants/expenses';
@@ -32,6 +34,7 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isAttachInvoiceModalOpen, setIsAttachInvoiceModalOpen] = useState(false);
+  const [isUndoPaymentDialogOpen, setIsUndoPaymentDialogOpen] = useState(false);
   const confirmAmountMutation = useConfirmExpenseAmount();
   const resyncCalendarMutation = useResyncExpenseCalendar();
 
@@ -41,6 +44,8 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
   // resolvido dentro do PaymentModal, não escondendo o item.
   const isPayable = expense.status !== ExpenseStatus.CANCELLED;
   const isCancellable = isExpenseCancellable(expense.status);
+  // Saída para o pagamento registrado por engano: só existe na despesa paga.
+  const canUndoPayment = isPaymentUndoable(expense.status);
   // `requiresAmountConfirmation` decide uma pergunta diferente: se a via de
   // confirmação fora do pagamento ("Confirmar valor") deve aparecer.
   const canConfirmAmount = requiresAmountConfirmation(expense);
@@ -116,6 +121,14 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
     setIsCancelDialogOpen(false);
   };
 
+  const handleUndoPayment = () => {
+    setIsUndoPaymentDialogOpen(true);
+  };
+
+  const handleCloseUndoPaymentDialog = () => {
+    setIsUndoPaymentDialogOpen(false);
+  };
+
   return (
     <>
       <DropdownMenu>
@@ -154,7 +167,8 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
             "Abrir no Google Agenda" é mutuamente exclusivo com "Reenviar":
             havendo falha, só o reenvio aparece (ver `hasCalendarEvent` acima).
             Não usar `text-destructive`: nenhuma das duas ações destrói coisa
-            alguma — essa classe marca apenas o "Cancelar".
+            alguma — essa classe marca só o que não volta atrás ("Desfazer
+            pagamento", que apaga o comprovante, e "Cancelar").
           */}
           {canResyncCalendar && (
             <DropdownMenuItem
@@ -170,6 +184,14 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
               onSelect={handleOpenCalendarEvent}
             >
               Abrir no Google Agenda
+            </DropdownMenuItem>
+          )}
+          {canUndoPayment && (
+            <DropdownMenuItem
+              className="cursor-pointer text-destructive focus:text-destructive"
+              onSelect={handleUndoPayment}
+            >
+              Desfazer pagamento
             </DropdownMenuItem>
           )}
           {isCancellable && (
@@ -195,6 +217,11 @@ export function ExpenseActions({ expense, onEdit }: ExpenseActionsProps) {
       <ExpenseCancelDialog
         isOpen={isCancelDialogOpen}
         onClose={handleCloseCancelDialog}
+        expense={expense}
+      />
+      <ExpenseUndoPaymentDialog
+        isOpen={isUndoPaymentDialogOpen}
+        onClose={handleCloseUndoPaymentDialog}
         expense={expense}
       />
     </>

@@ -1021,6 +1021,28 @@ describe('ExpensesApiService', () => {
     });
   });
 
+  describe('undoPayment', () => {
+    it('should POST to the undo-payment route without building the organizationId query', async () => {
+      mockedApiClient.post.mockResolvedValue({ id: '1', status: ExpenseStatus.OPEN });
+
+      const result = await service.undoPayment('1');
+
+      expect(mockedApiClient.post).toHaveBeenCalledWith('/expenses/1/undo-payment');
+      expect(mockedApiClient.post.mock.calls[0]).toHaveLength(1);
+      expect(result.status).toBe(ExpenseStatus.OPEN);
+    });
+
+    it('should propagate the backend error when the expense is not paid', async () => {
+      mockedApiClient.post.mockRejectedValue(
+        new Error('Cannot undo payment of expense with status OPEN')
+      );
+
+      await expect(service.undoPayment('1')).rejects.toThrow(
+        'Cannot undo payment of expense with status OPEN'
+      );
+    });
+  });
+
   describe('attachServiceInvoice', () => {
     const paidExpense = {
       id: '1',
